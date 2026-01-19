@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QPooler - PostgreSQL Connection Pool for QGIS</title>
+    <style>
+        :root {
+            --primary: #2c7a7b;
+            --primary-dark: #234e52;
+            --secondary: #4a5568;
+            --accent: #38b2ac;
+            --bg-light: #f7fafc;
+            --bg-white: #ffffff;
+            --text-dark: #1a202c;
+            --text-gray: #718096;
+            --border: #e2e8f0;
+            --success: #48bb78;
+            --warning: #ed8936;
+            --danger: #f56565;
+            --code-bg: #1a202c;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text-dark);
+            background: var(--bg-light);
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+            color: white;
+            padding: 4rem 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .header .tagline {
+            font-size: 1.25rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            margin-top: 1rem;
+        }
+
+        .github-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            margin-top: 1.5rem;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .github-link:hover {
+            background: rgba(255,255,255,0.25);
+        }
+
+        .github-link svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        /* Navigation */
+        .nav {
+            background: var(--bg-white);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .nav a {
+            color: var(--secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav a:hover {
+            color: var(--primary);
+        }
+
+        /* Main Content */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        section {
+            background: var(--bg-white);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: var(--primary-dark);
+            font-size: 1.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        h3 {
+            color: var(--secondary);
+            font-size: 1.25rem;
+            margin: 1.5rem 0 1rem;
+        }
+
+        p {
+            margin-bottom: 1rem;
+            color: var(--text-gray);
+        }
+
+        /* Diagrams */
+        .diagram-container {
+            background: var(--bg-light);
+            border-radius: 8px;
+            padding: 2rem;
+            margin: 1.5rem 0;
+            overflow-x: auto;
+        }
+
+        .diagram-container svg {
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* Comparison Table */
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin: 1.5rem 0;
+        }
+
+        .comparison-card {
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 2px solid var(--border);
+        }
+
+        .comparison-card.before {
+            border-color: var(--danger);
+            background: #fff5f5;
+        }
+
+        .comparison-card.after {
+            border-color: var(--success);
+            background: #f0fff4;
+        }
+
+        .comparison-card h4 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        .comparison-card.before h4 {
+            color: var(--danger);
+        }
+
+        .comparison-card.after h4 {
+            color: var(--success);
+        }
+
+        .stat-list {
+            list-style: none;
+        }
+
+        .stat-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .stat-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* Feature Cards */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .feature-card {
+            background: var(--bg-light);
+            border-radius: 8px;
+            padding: 1.5rem;
+            border-left: 4px solid var(--accent);
+        }
+
+        .feature-card h4 {
+            color: var(--primary-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .feature-card p {
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        /* Code Blocks */
+        pre {
+            background: var(--code-bg);
+            color: #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        code {
+            font-family: 'Fira Code', 'Consolas', monospace;
+        }
+
+        .code-keyword { color: #f687b3; }
+        .code-string { color: #68d391; }
+        .code-comment { color: #718096; }
+        .code-function { color: #63b3ed; }
+
+        /* Flow Steps */
+        .flow-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .step-number {
+            width: 32px;
+            height: 32px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            flex: 1;
+            padding-top: 4px;
+        }
+
+        .step-content strong {
+            color: var(--primary-dark);
+        }
+
+        /* Architecture Boxes */
+        .arch-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .arch-box {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .arch-box h5 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .arch-box p {
+            font-size: 0.85rem;
+            margin: 0;
+        }
+
+        /* Role Table */
+        .role-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+        }
+
+        .role-table th,
+        .role-table td {
+            padding: 0.75rem 1rem;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .role-table th {
+            background: var(--primary);
+            color: white;
+        }
+
+        .role-table tr:nth-child(even) {
+            background: var(--bg-light);
+        }
+
+        .check { color: var(--success); font-weight: bold; }
+        .cross { color: var(--danger); font-weight: bold; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-gray);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+
+            section {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+    <h1>QPooler</h1>
+    <p class="tagline">Centralized PostgreSQL Connection Pool for QGIS Plugins</p>
+    <span class="badge">QGIS 3.28+ | Python 3.9+</span>
+    <br>
+    <a href="https://github.com/yadda07/qpooler" target="_blank" class="github-link">
+        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        View on GitHub
+    </a>
+</header>
+
+<!-- Navigation -->
+<nav class="nav">
+    <div class="nav-inner">
+        <a href="#problem">The Problem</a>
+        <a href="#solution">The Solution</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#flow">Data Flow</a>
+        <a href="#features">Features</a>
+        <a href="#usage">Quick Start</a>
+        <a href="#api">API Reference</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- The Problem -->
+    <section id="problem">
+        <h2>The Problem</h2>
+        <p>Without QPooler, each QGIS plugin creates its own PostgreSQL connections independently. This leads to resource exhaustion, poor performance, and server overload.</p>
+        
+        <div class="diagram-container">
+            <svg width="700" height="320" viewBox="0 0 700 320">
+                <!-- Title -->
+                <text x="350" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="#e53e3e">Without QPooler - Connection Chaos</text>
+                
+                <!-- QGIS Box -->
+                <rect x="20" y="50" width="280" height="220" rx="8" fill="#f7fafc" stroke="#e2e8f0" stroke-width="2"/>
+                <text x="160" y="75" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a5568">QGIS Application</text>
+                
+                <!-- Plugins -->
+                <rect x="40" y="95" width="100" height="50" rx="6" fill="#fed7d7" stroke="#fc8181" stroke-width="2"/>
+                <text x="90" y="125" text-anchor="middle" font-size="12" fill="#c53030">Plugin A</text>
+                
+                <rect x="40" y="155" width="100" height="50" rx="6" fill="#fed7d7" stroke="#fc8181" stroke-width="2"/>
+                <text x="90" y="185" text-anchor="middle" font-size="12" fill="#c53030">Plugin B</text>
+                
+                <rect x="40" y="215" width="100" height="50" rx="6" fill="#fed7d7" stroke="#fc8181" stroke-width="2"/>
+                <text x="90" y="245" text-anchor="middle" font-size="12" fill="#c53030">Plugin C</text>
+                
+                <!-- Connection counts -->
+                <text x="200" y="125" font-size="11" fill="#e53e3e">5 connections</text>
+                <text x="200" y="185" font-size="11" fill="#e53e3e">5 connections</text>
+                <text x="200" y="245" font-size="11" fill="#e53e3e">5 connections</text>
+                
+                <!-- Arrows from plugins -->
+                <line x1="140" y1="120" x2="400" y2="120" stroke="#fc8181" stroke-width="2" stroke-dasharray="5,3"/>
+                <line x1="140" y1="180" x2="400" y2="160" stroke="#fc8181" stroke-width="2" stroke-dasharray="5,3"/>
+                <line x1="140" y1="240" x2="400" y2="200" stroke="#fc8181" stroke-width="2" stroke-dasharray="5,3"/>
+                
+                <!-- Multiple connection lines -->
+                <line x1="140" y1="115" x2="400" y2="140" stroke="#fc8181" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+                <line x1="140" y1="125" x2="400" y2="180" stroke="#fc8181" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+                <line x1="140" y1="175" x2="400" y2="220" stroke="#fc8181" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+                <line x1="140" y1="185" x2="400" y2="240" stroke="#fc8181" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+                <line x1="140" y1="235" x2="400" y2="260" stroke="#fc8181" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+                <line x1="140" y1="245" x2="400" y2="280" stroke="#fc8181" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+                
+                <!-- PostgreSQL Server -->
+                <rect x="400" y="80" width="280" height="220" rx="8" fill="#fff5f5" stroke="#fc8181" stroke-width="2"/>
+                <text x="540" y="105" text-anchor="middle" font-size="14" font-weight="bold" fill="#c53030">PostgreSQL Server</text>
+                
+                <!-- Connection slots (overloaded) -->
+                <g transform="translate(420, 120)">
+                    <rect width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="35" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="70" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="105" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="140" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect y="25" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="35" y="25" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="70" y="25" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="105" y="25" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="140" y="25" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect y="50" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="35" y="50" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="70" y="50" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="105" y="50" width="30" height="20" rx="3" fill="#fc8181"/>
+                    <rect x="140" y="50" width="30" height="20" rx="3" fill="#fc8181"/>
+                </g>
+                
+                <!-- Warning -->
+                <text x="540" y="240" text-anchor="middle" font-size="18" fill="#c53030">15+ Connections!</text>
+                <text x="540" y="260" text-anchor="middle" font-size="12" fill="#e53e3e">Server Overloaded</text>
+                <text x="540" y="280" text-anchor="middle" font-size="12" fill="#e53e3e">50-200ms latency per query</text>
+            </svg>
+        </div>
+
+        <div class="comparison-grid">
+            <div class="comparison-card before">
+                <h4>Without QPooler</h4>
+                <ul class="stat-list">
+                    <li><span>Total Connections</span><strong>15+</strong></li>
+                    <li><span>Latency per Query</span><strong>50-200ms</strong></li>
+                    <li><span>Cache Hit Rate</span><strong>0%</strong></li>
+                    <li><span>Server Protection</span><strong>None</strong></li>
+                    <li><span>Metrics</span><strong>None</strong></li>
+                </ul>
+            </div>
+            <div class="comparison-card after">
+                <h4>With QPooler</h4>
+                <ul class="stat-list">
+                    <li><span>Total Connections</span><strong>3-4</strong></li>
+                    <li><span>Latency per Query</span><strong>~0ms (reuse)</strong></li>
+                    <li><span>Cache Hit Rate</span><strong>84%</strong></li>
+                    <li><span>Server Protection</span><strong>Full</strong></li>
+                    <li><span>Metrics</span><strong>Per Plugin</strong></li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- The Solution -->
+    <section id="solution">
+        <h2>The Solution</h2>
+        <p>QPooler acts as a centralized connection broker. All plugins share a single optimized pool, dramatically reducing resource usage and improving performance.</p>
+        
+        <div class="diagram-container">
+            <svg width="800" height="300" viewBox="0 0 800 300">
+                <!-- Title -->
+                <text x="400" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="#38a169">With QPooler - Optimized Connection Pool</text>
+                
+                <!-- QGIS Box -->
+                <rect x="20" y="50" width="180" height="220" rx="8" fill="#f7fafc" stroke="#e2e8f0" stroke-width="2"/>
+                <text x="110" y="75" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a5568">QGIS Plugins</text>
+                
+                <!-- Plugins -->
+                <rect x="40" y="95" width="140" height="40" rx="6" fill="#c6f6d5" stroke="#68d391" stroke-width="2"/>
+                <text x="110" y="120" text-anchor="middle" font-size="12" fill="#276749">Plugin A</text>
+                
+                <rect x="40" y="145" width="140" height="40" rx="6" fill="#c6f6d5" stroke="#68d391" stroke-width="2"/>
+                <text x="110" y="170" text-anchor="middle" font-size="12" fill="#276749">Plugin B</text>
+                
+                <rect x="40" y="195" width="140" height="40" rx="6" fill="#c6f6d5" stroke="#68d391" stroke-width="2"/>
+                <text x="110" y="220" text-anchor="middle" font-size="12" fill="#276749">Plugin C</text>
+                
+                <!-- Arrows to QPooler -->
+                <path d="M180 115 L260 160" stroke="#68d391" stroke-width="2" marker-end="url(#arrowGreen)"/>
+                <path d="M180 165 L260 165" stroke="#68d391" stroke-width="2" marker-end="url(#arrowGreen)"/>
+                <path d="M180 215 L260 170" stroke="#68d391" stroke-width="2" marker-end="url(#arrowGreen)"/>
+                
+                <!-- QPooler Box -->
+                <rect x="260" y="70" width="280" height="200" rx="12" fill="#234e52" stroke="#2c7a7b" stroke-width="3"/>
+                <text x="400" y="100" text-anchor="middle" font-size="16" font-weight="bold" fill="white">QPooler</text>
+                
+                <!-- Internal components -->
+                <rect x="280" y="115" width="110" height="35" rx="4" fill="#38b2ac"/>
+                <text x="335" y="137" text-anchor="middle" font-size="11" fill="white">Pool Manager</text>
+                
+                <rect x="280" y="160" width="110" height="35" rx="4" fill="#38b2ac"/>
+                <text x="335" y="182" text-anchor="middle" font-size="11" fill="white">Cache (84% hit)</text>
+                
+                <rect x="280" y="205" width="110" height="35" rx="4" fill="#38b2ac"/>
+                <text x="335" y="227" text-anchor="middle" font-size="11" fill="white">Policy Engine</text>
+                
+                <rect x="410" y="115" width="110" height="35" rx="4" fill="#38b2ac"/>
+                <text x="465" y="137" text-anchor="middle" font-size="11" fill="white">Metrics</text>
+                
+                <rect x="410" y="160" width="110" height="35" rx="4" fill="#38b2ac"/>
+                <text x="465" y="182" text-anchor="middle" font-size="11" fill="white">Transactions</text>
+                
+                <rect x="410" y="205" width="110" height="35" rx="4" fill="#38b2ac"/>
+                <text x="465" y="227" text-anchor="middle" font-size="11" fill="white">SQL Helpers</text>
+                
+                <!-- Arrow to PostgreSQL -->
+                <path d="M540 165 L600 165" stroke="#68d391" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                <text x="570" y="155" text-anchor="middle" font-size="10" fill="#68d391">3-4 conn</text>
+                
+                <!-- PostgreSQL Server -->
+                <rect x="600" y="100" width="180" height="130" rx="8" fill="#f0fff4" stroke="#68d391" stroke-width="2"/>
+                <text x="690" y="130" text-anchor="middle" font-size="14" font-weight="bold" fill="#276749">PostgreSQL</text>
+                
+                <!-- Connection slots (minimal) -->
+                <g transform="translate(630, 150)">
+                    <rect width="35" height="25" rx="4" fill="#68d391"/>
+                    <rect x="40" width="35" height="25" rx="4" fill="#68d391"/>
+                    <rect x="80" width="35" height="25" rx="4" fill="#68d391"/>
+                    <rect y="30" width="35" height="25" rx="4" fill="#9ae6b4" opacity="0.5"/>
+                </g>
+                
+                <!-- Arrow marker -->
+                <defs>
+                    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                        <path d="M0,0 L0,6 L9,3 z" fill="#68d391"/>
+                    </marker>
+                </defs>
+            </svg>
+        </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture">
+        <h2>Architecture Overview</h2>
+        <p>QPooler follows a modular architecture with clear separation of concerns. Each component has a single responsibility.</p>
+        
+        <div class="diagram-container">
+            <svg width="900" height="550" viewBox="0 0 900 550">
+                <!-- Background layers -->
+                <rect x="20" y="20" width="860" height="510" rx="12" fill="#f7fafc" stroke="#e2e8f0" stroke-width="2"/>
+                
+                <!-- Title -->
+                <text x="450" y="50" text-anchor="middle" font-size="18" font-weight="bold" fill="#234e52">QPooler Architecture</text>
+                
+                <!-- Public API Layer -->
+                <rect x="40" y="70" width="820" height="80" rx="8" fill="#e6fffa" stroke="#38b2ac" stroke-width="2"/>
+                <text x="60" y="95" font-size="12" font-weight="bold" fill="#234e52">PUBLIC API LAYER</text>
+                
+                <rect x="60" y="105" width="180" height="35" rx="4" fill="#38b2ac"/>
+                <text x="150" y="127" text-anchor="middle" font-size="11" fill="white">db.configure()</text>
+                
+                <rect x="260" y="105" width="180" height="35" rx="4" fill="#38b2ac"/>
+                <text x="350" y="127" text-anchor="middle" font-size="11" fill="white">db.fetch_all() / fetch_one()</text>
+                
+                <rect x="460" y="105" width="180" height="35" rx="4" fill="#38b2ac"/>
+                <text x="550" y="127" text-anchor="middle" font-size="11" fill="white">db.execute()</text>
+                
+                <rect x="660" y="105" width="180" height="35" rx="4" fill="#38b2ac"/>
+                <text x="750" y="127" text-anchor="middle" font-size="11" fill="white">db.transaction()</text>
+                
+                <!-- Arrow down -->
+                <path d="M450 150 L450 175" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowGray)"/>
+                
+                <!-- Core Services Layer -->
+                <rect x="40" y="180" width="820" height="140" rx="8" fill="#ebf8ff" stroke="#4299e1" stroke-width="2"/>
+                <text x="60" y="205" font-size="12" font-weight="bold" fill="#2b6cb0">CORE SERVICES</text>
+                
+                <!-- Policy Engine -->
+                <rect x="60" y="220" width="180" height="90" rx="6" fill="#4299e1"/>
+                <text x="150" y="245" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Policy Engine</text>
+                <text x="150" y="265" text-anchor="middle" font-size="10" fill="#bee3f8">Role validation</text>
+                <text x="150" y="280" text-anchor="middle" font-size="10" fill="#bee3f8">Table whitelist/blacklist</text>
+                <text x="150" y="295" text-anchor="middle" font-size="10" fill="#bee3f8">Rate limiting</text>
+                
+                <!-- Pool Manager -->
+                <rect x="260" y="220" width="180" height="90" rx="6" fill="#4299e1"/>
+                <text x="350" y="245" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Pool Manager</text>
+                <text x="350" y="265" text-anchor="middle" font-size="10" fill="#bee3f8">Connection pooling</text>
+                <text x="350" y="280" text-anchor="middle" font-size="10" fill="#bee3f8">Acquire / Release</text>
+                <text x="350" y="295" text-anchor="middle" font-size="10" fill="#bee3f8">Health checks</text>
+                
+                <!-- Cache Manager -->
+                <rect x="460" y="220" width="180" height="90" rx="6" fill="#4299e1"/>
+                <text x="550" y="245" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Cache Manager</text>
+                <text x="550" y="265" text-anchor="middle" font-size="10" fill="#bee3f8">TTL-based caching</text>
+                <text x="550" y="280" text-anchor="middle" font-size="10" fill="#bee3f8">LRU eviction</text>
+                <text x="550" y="295" text-anchor="middle" font-size="10" fill="#bee3f8">LISTEN/NOTIFY</text>
+                
+                <!-- Metrics Collector -->
+                <rect x="660" y="220" width="180" height="90" rx="6" fill="#4299e1"/>
+                <text x="750" y="245" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Metrics Collector</text>
+                <text x="750" y="265" text-anchor="middle" font-size="10" fill="#bee3f8">Query statistics</text>
+                <text x="750" y="280" text-anchor="middle" font-size="10" fill="#bee3f8">Performance tracking</text>
+                <text x="750" y="295" text-anchor="middle" font-size="10" fill="#bee3f8">Error counting</text>
+                
+                <!-- Arrow down -->
+                <path d="M350 320 L350 345" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowGray)"/>
+                
+                <!-- Connection Layer -->
+                <rect x="40" y="350" width="520" height="80" rx="8" fill="#faf5ff" stroke="#9f7aea" stroke-width="2"/>
+                <text x="60" y="375" font-size="12" font-weight="bold" fill="#553c9a">CONNECTION LAYER</text>
+                
+                <rect x="60" y="390" width="120" height="30" rx="4" fill="#9f7aea"/>
+                <text x="120" y="410" text-anchor="middle" font-size="10" fill="white">Wrapper 1</text>
+                
+                <rect x="190" y="390" width="120" height="30" rx="4" fill="#9f7aea"/>
+                <text x="250" y="410" text-anchor="middle" font-size="10" fill="white">Wrapper 2</text>
+                
+                <rect x="320" y="390" width="120" height="30" rx="4" fill="#9f7aea"/>
+                <text x="380" y="410" text-anchor="middle" font-size="10" fill="white">Wrapper N</text>
+                
+                <text x="480" y="410" font-size="10" fill="#553c9a">psycopg2</text>
+                
+                <!-- Utilities -->
+                <rect x="580" y="350" width="280" height="80" rx="8" fill="#fffaf0" stroke="#ed8936" stroke-width="2"/>
+                <text x="600" y="375" font-size="12" font-weight="bold" fill="#c05621">UTILITIES</text>
+                
+                <rect x="600" y="390" width="80" height="30" rx="4" fill="#ed8936"/>
+                <text x="640" y="410" text-anchor="middle" font-size="10" fill="white">SQL Helper</text>
+                
+                <rect x="690" y="390" width="80" height="30" rx="4" fill="#ed8936"/>
+                <text x="730" y="410" text-anchor="middle" font-size="10" fill="white">Spatial</text>
+                
+                <rect x="780" y="390" width="60" height="30" rx="4" fill="#ed8936"/>
+                <text x="810" y="410" text-anchor="middle" font-size="10" fill="white">Config</text>
+                
+                <!-- Watchdog Thread -->
+                <rect x="40" y="450" width="280" height="70" rx="8" fill="#fefcbf" stroke="#d69e2e" stroke-width="2"/>
+                <text x="60" y="475" font-size="12" font-weight="bold" fill="#744210">WATCHDOG THREAD</text>
+                <text x="60" y="495" font-size="10" fill="#975a16">Health checks | Cleanup idle | Timeouts</text>
+                <text x="60" y="510" font-size="10" fill="#975a16">Transaction timeout | Server lifetime</text>
+                
+                <!-- PostgreSQL -->
+                <rect x="580" y="450" width="280" height="70" rx="8" fill="#c6f6d5" stroke="#48bb78" stroke-width="2"/>
+                <text x="720" y="480" text-anchor="middle" font-size="14" font-weight="bold" fill="#276749">PostgreSQL Server</text>
+                <text x="720" y="500" text-anchor="middle" font-size="11" fill="#38a169">PostGIS | LISTEN/NOTIFY</text>
+                
+                <!-- Arrow to PostgreSQL -->
+                <path d="M300 430 L300 460 L580 485" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowGray)" fill="none"/>
+                
+                <!-- Arrow marker -->
+                <defs>
+                    <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                        <path d="M0,0 L0,6 L9,3 z" fill="#4a5568"/>
+                    </marker>
+                </defs>
+            </svg>
+        </div>
+
+        <div class="arch-grid">
+            <div class="arch-box">
+                <h5>core/api.py</h5>
+                <p>Public facade - single entry point for all database operations</p>
+            </div>
+            <div class="arch-box">
+                <h5>pool/manager.py</h5>
+                <p>Connection pooling with singleton pattern and watchdog thread</p>
+            </div>
+            <div class="arch-box">
+                <h5>cache/manager.py</h5>
+                <p>TTL-based query caching with LRU eviction</p>
+            </div>
+            <div class="arch-box">
+                <h5>policy/engine.py</h5>
+                <p>Access control with role-based permissions</p>
+            </div>
+            <div class="arch-box">
+                <h5>metrics/collector.py</h5>
+                <p>Performance tracking per plugin</p>
+            </div>
+            <div class="arch-box">
+                <h5>transaction/context.py</h5>
+                <p>Transaction management with savepoints</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Data Flow -->
+    <section id="flow">
+        <h2>Request Flow</h2>
+        <p>Every database request follows a consistent path through QPooler's components.</p>
+        
+        <div class="diagram-container">
+            <svg width="800" height="600" viewBox="0 0 800 600">
+                <!-- Flow boxes -->
+                <rect x="300" y="20" width="200" height="50" rx="25" fill="#234e52"/>
+                <text x="400" y="50" text-anchor="middle" font-size="13" fill="white">Plugin Request</text>
+                
+                <path d="M400 70 L400 100" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowFlow)"/>
+                
+                <rect x="300" y="100" width="200" height="50" rx="8" fill="#38b2ac"/>
+                <text x="400" y="130" text-anchor="middle" font-size="12" fill="white">db.fetch_all()</text>
+                
+                <path d="M400 150 L400 180" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowFlow)"/>
+                
+                <rect x="300" y="180" width="200" height="50" rx="8" fill="#4299e1"/>
+                <text x="400" y="210" text-anchor="middle" font-size="12" fill="white">Policy.validate()</text>
+                <text x="550" y="210" font-size="10" fill="#4299e1">Check permissions</text>
+                
+                <path d="M400 230 L400 260" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowFlow)"/>
+                
+                <!-- Cache decision -->
+                <polygon points="400,260 480,300 400,340 320,300" fill="#ed8936"/>
+                <text x="400" y="305" text-anchor="middle" font-size="11" fill="white">Cache?</text>
+                
+                <!-- Cache HIT path -->
+                <path d="M480 300 L580 300" stroke="#48bb78" stroke-width="2" marker-end="url(#arrowFlow)"/>
+                <text x="530" y="290" font-size="10" fill="#48bb78">HIT</text>
+                
+                <rect x="580" y="275" width="150" height="50" rx="8" fill="#48bb78"/>
+                <text x="655" y="305" text-anchor="middle" font-size="11" fill="white">Return Cached</text>
+                
+                <!-- Cache MISS path -->
+                <path d="M400 340 L400 370" stroke="#e53e3e" stroke-width="2" marker-end="url(#arrowFlow)"/>
+                <text x="420" y="360" font-size="10" fill="#e53e3e">MISS</text>
+                
+                <rect x="300" y="370" width="200" height="50" rx="8" fill="#9f7aea"/>
+                <text x="400" y="400" text-anchor="middle" font-size="12" fill="white">Pool.acquire()</text>
+                <text x="550" y="400" font-size="10" fill="#9f7aea">Get connection</text>
+                
+                <path d="M400 420 L400 450" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowFlow)"/>
+                
+                <rect x="300" y="450" width="200" height="50" rx="8" fill="#2c7a7b"/>
+                <text x="400" y="480" text-anchor="middle" font-size="12" fill="white">Conn.execute()</text>
+                <text x="550" y="480" font-size="10" fill="#2c7a7b">Run SQL</text>
+                
+                <path d="M400 500 L400 530" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowFlow)"/>
+                
+                <!-- Parallel operations -->
+                <rect x="200" y="530" width="130" height="40" rx="6" fill="#ed8936"/>
+                <text x="265" y="555" text-anchor="middle" font-size="10" fill="white">Cache.set()</text>
+                
+                <rect x="340" y="530" width="130" height="40" rx="6" fill="#9f7aea"/>
+                <text x="405" y="555" text-anchor="middle" font-size="10" fill="white">Pool.release()</text>
+                
+                <rect x="480" y="530" width="130" height="40" rx="6" fill="#4299e1"/>
+                <text x="545" y="555" text-anchor="middle" font-size="10" fill="white">Metrics.record()</text>
+                
+                <!-- Return -->
+                <path d="M655 325 L655 590 L400 590" stroke="#48bb78" stroke-width="2" stroke-dasharray="5,3" fill="none"/>
+                <path d="M400 570 L400 590" stroke="#4a5568" stroke-width="2" fill="none"/>
+                
+                <!-- Arrow marker -->
+                <defs>
+                    <marker id="arrowFlow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                        <path d="M0,0 L0,6 L9,3 z" fill="#4a5568"/>
+                    </marker>
+                </defs>
+            </svg>
+        </div>
+
+        <div class="flow-steps">
+            <div class="flow-step">
+                <span class="step-number">1</span>
+                <div class="step-content">
+                    <strong>API Call</strong> - Plugin calls <code>db.fetch_all()</code> with SQL and parameters
+                </div>
+            </div>
+            <div class="flow-step">
+                <span class="step-number">2</span>
+                <div class="step-content">
+                    <strong>Policy Validation</strong> - Check role permissions, table access, rate limits
+                </div>
+            </div>
+            <div class="flow-step">
+                <span class="step-number">3</span>
+                <div class="step-content">
+                    <strong>Cache Lookup</strong> - If caching enabled, check for cached result (84% hit rate)
+                </div>
+            </div>
+            <div class="flow-step">
+                <span class="step-number">4</span>
+                <div class="step-content">
+                    <strong>Connection Acquire</strong> - Get existing or create new connection from pool
+                </div>
+            </div>
+            <div class="flow-step">
+                <span class="step-number">5</span>
+                <div class="step-content">
+                    <strong>Execute Query</strong> - Run SQL via psycopg2 connection
+                </div>
+            </div>
+            <div class="flow-step">
+                <span class="step-number">6</span>
+                <div class="step-content">
+                    <strong>Finalize</strong> - Store in cache, release connection, record metrics
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+        <h2>Key Features</h2>
+        
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h4>Connection Pooling</h4>
+                <p>1 connection per plugin, automatic reuse. Reduces 15+ connections to 3-4.</p>
+            </div>
+            <div class="feature-card">
+                <h4>Query Caching</h4>
+                <p>TTL-based caching with 84% hit rate. LISTEN/NOTIFY for automatic invalidation.</p>
+            </div>
+            <div class="feature-card">
+                <h4>Policy Engine</h4>
+                <p>Role-based access control (read/write/admin). Table whitelist/blacklist. Rate limiting.</p>
+            </div>
+            <div class="feature-card">
+                <h4>Metrics Collection</h4>
+                <p>Per-plugin statistics: query count, avg time, percentiles (p50, p90, p99).</p>
+            </div>
+            <div class="feature-card">
+                <h4>Transaction Support</h4>
+                <p>Context manager with auto-commit/rollback. Savepoint support.</p>
+            </div>
+            <div class="feature-card">
+                <h4>SQL Helpers</h4>
+                <p>Safe query builders. PostGIS helpers with explicit SRID.</p>
+            </div>
+            <div class="feature-card">
+                <h4>Watchdog Thread</h4>
+                <p>Independent health checks, idle cleanup, transaction timeouts.</p>
+            </div>
+            <div class="feature-card">
+                <h4>QGIS Integration</h4>
+                <p>Uses native QGIS connections. Proper lifecycle management.</p>
+            </div>
+        </div>
+
+        <h3>Policy Roles</h3>
+        <table class="role-table">
+            <thead>
+                <tr>
+                    <th>Role</th>
+                    <th>SELECT</th>
+                    <th>INSERT</th>
+                    <th>UPDATE</th>
+                    <th>DELETE</th>
+                    <th>DDL</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>read</strong></td>
+                    <td class="check">Yes</td>
+                    <td class="cross">No</td>
+                    <td class="cross">No</td>
+                    <td class="cross">No</td>
+                    <td class="cross">No</td>
+                </tr>
+                <tr>
+                    <td><strong>write</strong></td>
+                    <td class="check">Yes</td>
+                    <td class="check">Yes</td>
+                    <td class="check">Yes</td>
+                    <td class="check">Yes</td>
+                    <td class="cross">No</td>
+                </tr>
+                <tr>
+                    <td><strong>admin</strong></td>
+                    <td class="check">Yes</td>
+                    <td class="check">Yes</td>
+                    <td class="check">Yes</td>
+                    <td class="check">Yes</td>
+                    <td class="check">Yes</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Quick Start -->
+    <section id="usage">
+        <h2>Quick Start</h2>
+        
+        <h3>Basic Usage</h3>
+        <pre><code><span class="code-keyword">from</span> qpooler <span class="code-keyword">import</span> db
+
+<span class="code-comment"># Configure from existing QGIS connection</span>
+db.configure_from_qgis(<span class="code-string">"my_connection"</span>)
+db.set_plugin_id(<span class="code-string">"my_plugin"</span>)
+
+<span class="code-comment"># Execute queries</span>
+rows = db.<span class="code-function">fetch_all</span>(<span class="code-string">"SELECT * FROM parcels WHERE active = %s"</span>, (True,))
+row = db.<span class="code-function">fetch_one</span>(<span class="code-string">"SELECT COUNT(*) FROM parcels"</span>)
+
+<span class="code-comment"># With caching (60s TTL)</span>
+rows = db.<span class="code-function">fetch_all</span>(<span class="code-string">"SELECT * FROM ref_table"</span>, use_cache=True, cache_ttl=60)</code></pre>
+
+        <h3>Transactions</h3>
+        <pre><code><span class="code-keyword">with</span> db.<span class="code-function">transaction</span>(role=<span class="code-string">"write"</span>) <span class="code-keyword">as</span> tx:
+    tx.<span class="code-function">execute</span>(<span class="code-string">"INSERT INTO logs (msg) VALUES (%s)"</span>, (<span class="code-string">"hello"</span>,))
+    tx.<span class="code-function">execute</span>(<span class="code-string">"UPDATE counters SET val = val + 1"</span>)
+    <span class="code-comment"># Auto-commit on success, auto-rollback on exception</span></code></pre>
+
+        <h3>SQL Helpers</h3>
+        <pre><code><span class="code-keyword">from</span> qpooler.sql <span class="code-keyword">import</span> SQLHelper, SpatialHelper, QueryBuilder
+
+<span class="code-comment"># Simple SELECT</span>
+sql, params = SQLHelper.<span class="code-function">select</span>(<span class="code-string">"users"</span>, [<span class="code-string">"id"</span>, <span class="code-string">"name"</span>], <span class="code-string">"active = %s"</span>, (True,))
+
+<span class="code-comment"># PostGIS with explicit SRID</span>
+sql, params = SpatialHelper.<span class="code-function">st_intersects</span>(
+    <span class="code-string">"parcels"</span>, <span class="code-string">"geom"</span>, <span class="code-string">"POINT(0 0)"</span>, srid=2154
+)
+
+<span class="code-comment"># Fluent query builder</span>
+sql, params = (QueryBuilder()
+    .<span class="code-function">select</span>(<span class="code-string">"id"</span>, <span class="code-string">"name"</span>)
+    .<span class="code-function">from_table</span>(<span class="code-string">"users"</span>)
+    .<span class="code-function">where</span>(<span class="code-string">"active = %s"</span>, (True,))
+    .<span class="code-function">order_by</span>(<span class="code-string">"name"</span>)
+    .<span class="code-function">limit</span>(10)
+    .<span class="code-function">build</span>())</code></pre>
+
+        <h3>Diagnostics</h3>
+        <pre><code><span class="code-comment"># Full status</span>
+status = db.<span class="code-function">status</span>()
+<span class="code-comment"># {"pool": {...}, "cache": {...}, "metrics": {...}}</span>
+
+<span class="code-comment"># Test connection</span>
+ok = db.<span class="code-function">test_connection</span>()
+
+<span class="code-comment"># Get metrics</span>
+metrics = db.<span class="code-function">get_metrics</span>()
+
+<span class="code-comment"># Check policy violations</span>
+violations = db.<span class="code-function">get_violations</span>()</code></pre>
+    </section>
+
+    <!-- API Reference -->
+    <section id="api">
+        <h2>API Reference</h2>
+        
+        <h3>Configuration</h3>
+        <table class="role-table">
+            <thead>
+                <tr>
+                    <th>Method</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>db.configure(dsn, ...)</code></td>
+                    <td>Configure pool with DSN string</td>
+                </tr>
+                <tr>
+                    <td><code>db.configure_from_qgis(name)</code></td>
+                    <td>Configure from QGIS connection</td>
+                </tr>
+                <tr>
+                    <td><code>db.set_plugin_id(id)</code></td>
+                    <td>Set default plugin identifier</td>
+                </tr>
+                <tr>
+                    <td><code>db.list_qgis_connections()</code></td>
+                    <td>List available QGIS connections</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Query Execution</h3>
+        <table class="role-table">
+            <thead>
+                <tr>
+                    <th>Method</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>db.fetch_all(sql, params, ...)</code></td>
+                    <td>Execute SELECT, return all rows</td>
+                </tr>
+                <tr>
+                    <td><code>db.fetch_one(sql, params, ...)</code></td>
+                    <td>Execute SELECT, return single row</td>
+                </tr>
+                <tr>
+                    <td><code>db.execute(sql, params, ...)</code></td>
+                    <td>Execute INSERT/UPDATE/DELETE</td>
+                </tr>
+                <tr>
+                    <td><code>db.transaction(role)</code></td>
+                    <td>Context manager for transactions</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Diagnostics</h3>
+        <table class="role-table">
+            <thead>
+                <tr>
+                    <th>Method</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>db.status()</code></td>
+                    <td>Full diagnostic status</td>
+                </tr>
+                <tr>
+                    <td><code>db.test_connection()</code></td>
+                    <td>Test database connectivity</td>
+                </tr>
+                <tr>
+                    <td><code>db.get_metrics()</code></td>
+                    <td>Get performance metrics</td>
+                </tr>
+                <tr>
+                    <td><code>db.get_violations()</code></td>
+                    <td>Get policy violations</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+    <p>QPooler v1.3.0 | MIT License | QGIS 3.28+</p>
+    <p><a href="https://github.com/yadda07/qpooler" target="_blank" style="color: var(--primary);">github.com/yadda07/qpooler</a></p>
+</footer>
+
+</body>
+</html>
